@@ -257,6 +257,7 @@ function renderCurrentItem(item) {
   const article = document.createElement("article");
 
   const label = document.createElement("span");
+  label.className = "card-label";
   label.textContent = item.label || "Aktuell";
 
   const title = document.createElement("h3");
@@ -273,6 +274,7 @@ function renderRecommendation(item) {
   const article = document.createElement("article");
 
   const label = document.createElement("span");
+  label.className = "card-label";
   label.textContent = item.label || "Empfehlung";
 
   const title = document.createElement("h3");
@@ -303,13 +305,10 @@ function renderRecommendation(item) {
 function renderGuestbookEntry(entry) {
   const article = document.createElement("article");
 
-  const label = document.createElement("span");
-  label.textContent = entry.label || "Gästebuch";
-
   const quote = document.createElement("blockquote");
   quote.textContent = entry.text || "";
 
-  article.append(label, quote);
+  article.append(quote);
   return article;
 }
 
@@ -322,6 +321,8 @@ function renderArtwork(item, featured) {
   }
 
   const image = document.createElement("img");
+  image.loading = "lazy";
+  image.decoding = "async";
   image.src = item.image || "/assets/de-plaat-aquarell-haus.jpg";
   image.alt = item.alt || item.title || "Aquarell im De Plaat";
 
@@ -356,6 +357,8 @@ function renderPhotograph(item) {
   article.className = "protected-media";
 
   const image = document.createElement("img");
+  image.loading = "lazy";
+  image.decoding = "async";
   image.src = item.image || "/assets/de-plaat-foto-morgenlicht.jpg";
   image.alt = item.alt || item.title || "Fotografie von De Plaat";
 
@@ -591,6 +594,8 @@ function renderArchiveEmptyState() {
 }
 
 if (typeof document !== "undefined") {
+  setupMenu();
+
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("img").forEach((image) => {
       image.setAttribute("draggable", "false");
@@ -641,6 +646,35 @@ if (typeof document !== "undefined") {
         event.preventDefault();
         activeSelection.removeAllRanges();
       }
+    }
+  });
+}
+
+function setupMenu() {
+  const toggle = document.querySelector(".menu-toggle");
+
+  if (!toggle) {
+    return;
+  }
+
+  const setOpen = (open) => {
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.querySelector(".menu-toggle-label").textContent = open ? "Schließen" : "Menü";
+    document.body.classList.toggle("menu-open", open);
+  };
+
+  toggle.addEventListener("click", () => {
+    setOpen(toggle.getAttribute("aria-expanded") !== "true");
+  });
+
+  document.querySelectorAll(".site-nav a").forEach((link) => {
+    link.addEventListener("click", () => setOpen(false));
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && toggle.getAttribute("aria-expanded") === "true") {
+      setOpen(false);
+      toggle.focus();
     }
   });
 }
