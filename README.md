@@ -9,6 +9,7 @@ Website für De Plaat in Esens: Schallplattenladen, Café, Bar und Atelier.
 - `index.html`: Startseite. Alle Texte stehen direkt hier, auch ohne 3D und ohne JavaScript lesbar.
 - `css/plaat.css`: Gestaltung. `css/seiten.css`: Unterseiten und „Nicht gefunden“.
 - `js/main.js`: startet alles. `js/stage/`: 3D-Bühne. `js/audio/`: Hausmusik, im Browser erzeugt, selbst komponiert. `js/widgets/`: Plattenkiste, Wandvorschau, Mischpult, Presswerk, Bestellzettel.
+- `assets/kuchen/`: Oma Lottes Käsekuchen, vorab gerechnet. `js/stage/kuchen.js` stellt ihn neben die Tasse, `tools/kuchen/` ist die Backstube dazu.
 - `events.js`: Termine, Archiv, Kalenderdatei, Menü.
 - `vendor/three-0.188.0/`: three.js (MIT-Lizenz), liegt bei uns, damit keine Daten an fremde Server gehen.
 - `server.go`: kleiner Webserver mit Schutz-Headern, Komprimierung und eigener 404-Seite.
@@ -53,6 +54,22 @@ Bettys Tipps liegen in `data/recommendations.json`. Plattenkiste und Mischpult l
 - `vinyl`: Farbe der Platte.
 - `cover`: gezeichnete Hülle, keine Originalcover (Urheberrecht). `form` ist `tasten`, `kreise`, `zacken`, `sterne` oder `frage`, dazu vier Farben.
 - `wish: true`: der letzte Eintrag „Deine Platte“, er führt zum Bestellzettel.
+
+## Käsekuchen neu backen
+
+Der Kuchen ist kein Foto und kein gekauftes 3D-Modell, sondern eine Formel: `tools/kuchen/szene.glsl` beschreibt Kuchen (ohne Boden), Sahne, Erdbeeren und Teller. Ein kleiner Path-Tracer rechnet daraus im Browser das Bild samt Tiefe aus. Vorlage waren Bilder aus dem Laden, sie sind nicht enthalten.
+
+```bash
+/usr/bin/python3 -I tools/kuchen/server.py /tmp/kuchen 8097
+```
+
+Dann `http://localhost:8097` öffnen und in der Browser-Konsole eingeben:
+
+- `probe({ width: 620, passes: 24 })`: schnelle Vorschau
+- `lupe(0.5, 0.4, 0.4)`: Ausschnitt groß
+- `ofen.backen()`: volle Qualität, dauert auf einem Mac mit M2 einige Minuten
+
+Danach die vier Dateien `kuchen-*` aus dem Ausgabeordner nach `assets/kuchen/` kopieren. Kamera und Lage des Tellers (`CAMERA` in `ofen.js`) müssen zur Station `kaffee` in `js/stage/stage.js` passen.
 
 ## Aquarelle und Fotografien pflegen
 

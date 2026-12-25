@@ -1,4 +1,4 @@
-// Requisiten der Bühne: Plattenspieler, Plattenkiste, Tasse, Kuchen, Glas, Aquarell.
+// Requisiten der Bühne: Plattenspieler, Plattenkiste, Tasse, Glas, Aquarell. Der Kuchen steht in kuchen.js.
 // Alles aus einfachen Formen gebaut, es werden keine fremden 3D-Modelle geladen.
 import * as THREE from "/vendor/three-0.188.0/three.module.js";
 import { drawCover, drawWordmark, makeCanvas } from "/js/art.js";
@@ -323,73 +323,7 @@ export function createCup(wordmark) {
   shadow.position.set(0.16, -0.01, 0.1);
   group.add(shadow);
 
-  // Oma Lottes Käsekuchen
-  const cake = new THREE.Group();
-  const wedge = (radius, height, y, color, roughness, bevel = 0.02) => {
-    const half = 0.4;
-    const shape = new THREE.Shape();
-    shape.moveTo(0, 0);
-    shape.absarc(0, 0, radius, -half, half);
-    shape.lineTo(0, 0);
-    const geometry = new THREE.ExtrudeGeometry(shape, { depth: height, bevelEnabled: true, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 2, curveSegments: 28 });
-    geometry.rotateX(-Math.PI / 2);
-    const mesh = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({ color, roughness, clearcoat: 0.12, clearcoatRoughness: 0.6 }));
-    mesh.position.y = y;
-    cake.add(mesh);
-    return mesh;
-  };
-  wedge(1.62, 0.1, 0.02, "#b27b45", 0.95);
-  wedge(1.58, 0.56, 0.15, "#fbf0d2", 0.7);
-  // Oben gebacken: goldgelb in der Mitte, dunkler zum Rand, mit kleinen Flecken
-  const baked = makeCanvas(1024);
-  const oven = baked.getContext("2d");
-  const heat = oven.createRadialGradient(512, 512, 0, 512, 512, 512);
-  heat.addColorStop(0, "#f0c987");
-  heat.addColorStop(0.55, "#e8b566");
-  heat.addColorStop(0.84, "#cf8c3f");
-  heat.addColorStop(1, "#8f5222");
-  oven.fillStyle = heat;
-  oven.fillRect(0, 0, 1024, 1024);
-  let seed = 23;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 520; i += 1) {
-    const x = random() * 1024;
-    const y = random() * 1024;
-    const size = 8 + random() * 58;
-    const spot = oven.createRadialGradient(x, y, 0, x, y, size);
-    const color = random() > 0.45 ? "143,82,34" : "255,226,166";
-    spot.addColorStop(0, `rgba(${color},${0.05 + random() * 0.16})`);
-    spot.addColorStop(1, `rgba(${color},0)`);
-    oven.fillStyle = spot;
-    oven.fillRect(x - size, y - size, size * 2, size * 2);
-  }
-  const top = new THREE.Mesh(
-    new THREE.CircleGeometry(1.6, 40, -0.4, 0.8),
-    new THREE.MeshPhysicalMaterial({ map: canvasTexture(baked), roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.5 })
-  );
-  top.rotation.x = -Math.PI / 2;
-  top.position.y = 0.802;
-  cake.add(top);
-  wedge(1.6, 0.035, 0.745, "#cf8f45", 0.6);
-  const crustShape = new THREE.Shape();
-  crustShape.absarc(0, 0, 1.67, -0.41, 0.41);
-  crustShape.absarc(0, 0, 1.58, 0.41, -0.41, true);
-  const crustGeometry = new THREE.ExtrudeGeometry(crustShape, { depth: 0.66, bevelEnabled: true, bevelSize: 0.015, bevelThickness: 0.015, bevelSegments: 2, curveSegments: 28 });
-  crustGeometry.rotateX(-Math.PI / 2);
-  const crust = new THREE.Mesh(crustGeometry, new THREE.MeshStandardMaterial({ color: "#b27b45", roughness: 0.95 }));
-  cake.add(crust);
-  cake.position.set(-0.86, 0.14, 0);
-  const plate = new THREE.Group();
-  const plateProfile = [[0, 0.06], [0.9, 0.06], [1.1, 0.12], [1.52, 0.22], [1.55, 0.2], [1.1, 0.05], [0.85, 0], [0, 0]].map(([x, y]) => v2(x, y));
-  plate.add(new THREE.Mesh(new THREE.LatheGeometry(plateProfile, 96), white), cake);
-  const plateShadow = softShadow(4.2, 4.1, 0.42);
-  plateShadow.position.y = -0.012;
-  plate.add(plateShadow);
-  plate.position.set(-2.72, 0, -1.78);
-  plate.rotation.y = 0.5;
-  group.add(plate);
-
-  return { group, plate };
+  return { group };
 }
 
 const steamMaterial = () => new THREE.ShaderMaterial({

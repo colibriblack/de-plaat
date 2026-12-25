@@ -2,6 +2,7 @@
 import * as THREE from "/vendor/three-0.188.0/three.module.js";
 import { drawLabel, loadWordmark, makeCanvas } from "/js/art.js";
 import { createDisc } from "/js/stage/disc.js";
+import { loadCake } from "/js/stage/kuchen.js";
 import {
   PAINTING, canvasTexture, createBrush, createCrate, createCup, createPainting, createSteam, createTurntable, createWineGlass
 } from "/js/stage/props.js";
@@ -26,8 +27,9 @@ const KEYS = {
   },
   kaffee: {
     pos: [0, 0.98, 0], tilt: -90, radius: 1.125, pitch: 47, yaw: 14,
-    wide: { target: [-0.5, 0.35, -0.3], fit: [6.4, 5.2], area: [0.52, 0.86], shift: [-0.225, -0.01] },
-    tall: { target: [-0.5, 0.35, -0.3], fit: [6.0, 4.6], shiftX: 0.0 }
+    // Blickrichtung und Ziel stecken auch im vorab gerechneten Kuchen, siehe CAMERA in tools/kuchen/ofen.js
+    wide: { target: [-1.5, 0.3, -1.3], fit: [7.4, 6.3], area: [0.52, 0.86], shift: [-0.25, 0.0] },
+    tall: { target: [-1.5, 0.3, -1.3], fit: [6.9, 5.8], shiftX: -0.02 }
   },
   flip: {
     pos: [0, 0, 0], tilt: 0, radius: 1.75, pitch: 0, yaw: 0,
@@ -126,6 +128,21 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
   const steam = createSteam();
   steam.position.set(0, 2.55, 0);
   cup.group.add(steam);
+  // Der Kuchen kommt nach, sobald er geladen ist. Ohne ihn steht die Tasse eben allein da.
+  let cake = null;
+  let cakeOrdered = false;
+  function orderCake() {
+    if (cakeOrdered) {
+      return;
+    }
+    cakeOrdered = true;
+    loadCake(renderer).then((loaded) => {
+      cake = loaded;
+      cup.group.add(cake.group);
+      renderer.compile(cake.group, camera, scene);
+    }).catch(() => {});
+  }
+  setTimeout(orderCake, 2500);
   const glass = createWineGlass();
   const painting = createPainting(paintingTexture);
   const brush = createBrush(renderer);
@@ -196,6 +213,9 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
     }
     state.targetS = s;
     state.targetHold = hold;
+    if (s > 0.2) {
+      orderCake();
+    }
     if (reducedMotion) {
       state.targetS = Math.round(s);
       state.targetHold = Number.isInteger(s) ? hold : s > state.targetS ? 1 : 0;
@@ -366,6 +386,9 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
     steam.material.uniforms.uTime.value = time;
     steam.material.uniforms.uStrength.value = 0.85 * stage[2];
     steam.quaternion.copy(camera.quaternion);
+    if (cake) {
+      cake.opacity.value = Math.min(1, cake.opacity.value + dt * 3);
+    }
   }
 
   function spin(dt) {
