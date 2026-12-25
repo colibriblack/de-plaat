@@ -1,5 +1,7 @@
 .git
 .github
 README.md
+server_test.go
+tests
 *.log
 .DS_Store

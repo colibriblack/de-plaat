@@ -6,7 +6,6 @@
     hydrateEventPreview();
     hydrateArchive();
     hydrateCurrentItems();
-    hydrateRecommendations();
     hydrateGuestbook();
   }
 
@@ -143,33 +142,6 @@
   }
 }
 
-  async function hydrateRecommendations() {
-  const list = document.querySelector("[data-recommendations-list]");
-
-  if (!list) {
-    return;
-  }
-
-  try {
-    const response = await fetch("/data/recommendations.json", { cache: "no-store" });
-
-    if (!response.ok) {
-      return;
-    }
-
-    const data = await response.json();
-    const items = Array.isArray(data.items) ? data.items : [];
-
-    if (!items.length) {
-      return;
-    }
-
-    list.replaceChildren(...items.map(renderRecommendation));
-  } catch (_error) {
-    // The static HTML remains as a fallback if the recommendation file cannot be loaded.
-  }
-}
-
   async function hydrateGuestbook() {
   const list = document.querySelector("[data-guestbook-list]");
 
@@ -267,38 +239,6 @@ function renderCurrentItem(item) {
   text.textContent = item.text || "";
 
   article.append(label, title, text);
-  return article;
-}
-
-function renderRecommendation(item) {
-  const article = document.createElement("article");
-
-  const label = document.createElement("span");
-  label.className = "card-label";
-  label.textContent = item.label || "Empfehlung";
-
-  const title = document.createElement("h3");
-  title.textContent = item.title || "Plattenempfehlung";
-
-  const text = document.createElement("p");
-  text.textContent = item.text || "";
-
-  article.append(label, title, text);
-
-  if (item.linkHref && item.linkLabel) {
-    const link = document.createElement("a");
-    link.className = "text-link";
-    link.href = item.linkHref;
-    link.textContent = item.linkLabel;
-
-    if (item.external) {
-      link.target = "_blank";
-      link.rel = "noopener";
-    }
-
-    article.append(link);
-  }
-
   return article;
 }
 
@@ -429,7 +369,7 @@ function renderEvent(event) {
 
     if (event.posterPdf) {
       const link = document.createElement("a");
-      link.className = "text-link";
+      link.className = "link";
       link.href = event.posterPdf;
       link.target = "_blank";
       link.rel = "noopener";
@@ -439,12 +379,13 @@ function renderEvent(event) {
 
     if (event.url) {
       const link = document.createElement("a");
-      link.className = "text-link";
+      link.className = "link";
       link.href = event.url;
       link.textContent = event.urlLabel || "Terminseite öffnen";
       copy.append(link);
     }
 
+    appendCalendarButton(copy, event);
     article.append(copy);
     return article;
   }
@@ -453,13 +394,68 @@ function renderEvent(event) {
 
   if (event.url) {
     const link = document.createElement("a");
-    link.className = "text-link";
+    link.className = "link";
     link.href = event.url;
     link.textContent = event.urlLabel || "Termin ansehen";
     article.append(link);
   }
 
+  appendCalendarButton(article, event);
   return article;
+}
+
+// Termin als Kalenderdatei (.ics), im Browser erzeugt. Eine Uhrzeit wie
+// "ab 17.00 Uhr" wird aus der Datumszeile gelesen, sonst gilt der ganze Tag.
+function createCalendarFile(event, now = new Date()) {
+  const day = event.date || event.startDate;
+
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day || "")) {
+    return "";
+  }
+
+  const escapeText = (value) => String(value || "").replace(/[\\;,]/g, "\\$&").replace(/\r?\n/g, "\\n");
+  const compact = (value) => value.replaceAll("-", "");
+  const time = /(\d{1,2})[.:](\d{2})\s*Uhr/.exec(event.dateLabel || "");
+  const nextDay = (value) => new Date(Date.parse(`${value}T12:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const start = compact(day);
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//De Plaat//Termine//DE", "BEGIN:VEVENT"];
+  lines.push(`UID:${start}-${String(event.title || "termin").toLowerCase().replace(/[^a-z0-9]+/g, "-")}@deplaat.de`);
+  lines.push(`DTSTAMP:${now.toISOString().replace(/[-:]|\.\d+/g, "")}`);
+
+  if (time) {
+    const hour = Number(time[1]);
+    const clock = (value) => String(value).padStart(2, "0") + time[2] + "00";
+    lines.push(`DTSTART:${start}T${clock(hour)}`, `DTEND:${start}T${hour < 21 ? clock(hour + 3) : "235900"}`);
+  } else {
+    lines.push(`DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${compact(nextDay(event.endDate || day))}`);
+  }
+
+  lines.push(`SUMMARY:${escapeText(`${event.title || "Termin"} bei De Plaat`)}`);
+  lines.push(`DESCRIPTION:${escapeText(event.description)}`);
+  lines.push(`LOCATION:${escapeText(event.locationLabel || "De Plaat, Marktstraße 8, 26427 Esens")}`);
+  lines.push("END:VEVENT", "END:VCALENDAR");
+  return lines.join("\r\n") + "\r\n";
+}
+
+function appendCalendarButton(container, event) {
+  const file = createCalendarFile(event);
+
+  if (!file) {
+    return;
+  }
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "event-calendar link";
+  button.textContent = "In den Kalender";
+  button.addEventListener("click", () => {
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(new Blob([file], { type: "text/calendar;charset=utf-8" }));
+    link.download = "de-plaat-termin.ics";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 4000);
+  });
+  container.append(button);
 }
 
 function renderEventPreview(event) {
@@ -468,7 +464,7 @@ function renderEventPreview(event) {
 
   if (event && event.url) {
     const link = document.createElement("a");
-    link.className = "text-link";
+    link.className = "link";
     link.href = event.url;
     link.textContent = event.archiveUrlLabel || "Rückblick ansehen";
     article.append(link);
@@ -522,7 +518,7 @@ function renderArchiveEvent(event) {
 
   if (event && event.url) {
     const link = document.createElement("a");
-    link.className = "text-link";
+    link.className = "link";
     link.href = event.url;
     link.textContent = event.archiveUrlLabel || "Rückblick ansehen";
     copy.append(link);
@@ -596,6 +592,14 @@ function renderArchiveEmptyState() {
 if (typeof document !== "undefined") {
   setupMenu();
 
+  // Lädt die 3D-Bühne nicht, zeigen wir nach einer Weile die Fotos
+  setTimeout(() => {
+    const root = document.documentElement;
+    if (!root.classList.contains("gl-ready")) {
+      root.classList.remove("gl", "evening");
+    }
+  }, 15000);
+
   document.addEventListener("DOMContentLoaded", () => {
     document.querySelectorAll("img").forEach((image) => {
       image.setAttribute("draggable", "false");
@@ -667,7 +671,7 @@ function setupMenu() {
     setOpen(toggle.getAttribute("aria-expanded") !== "true");
   });
 
-  document.querySelectorAll(".site-nav a").forEach((link) => {
+  document.querySelectorAll(".head-nav a").forEach((link) => {
     link.addEventListener("click", () => setOpen(false));
   });
 
@@ -681,6 +685,7 @@ function setupMenu() {
 
   if (typeof module !== "undefined" && module.exports) {
     module.exports = {
+      createCalendarFile,
       getArchivedEvents,
       getBerlinDateString,
       getEventDate,

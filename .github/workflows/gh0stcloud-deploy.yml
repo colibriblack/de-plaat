@@ -1,7 +1,7 @@
 name: gh0stcloud deploy
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "feature/**"]
     paths-ignore:
       - "kustomize/**"
 permissions:

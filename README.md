@@ -1,18 +1,40 @@
 # De Plaat Website
 
-Statische erste Version der Website für das Vinyl Café De Plaat in Esens.
+Website für De Plaat in Esens: Schallplattenladen, Café, Bar und Atelier.
+
+**Die Idee: „Hier dreht sich alles.“** Eine rote Platte begleitet den Gast durch die Startseite. Sie liegt auf dem Plattenspieler, steckt in der Plattenkiste, wird zur Tasse, dreht sich auf Seite B, landet im Weinglas und am Ende auf Bettys Aquarell.
+
+## Aufbau
+
+- `index.html`: Startseite. Alle Texte stehen direkt hier, auch ohne 3D und ohne JavaScript lesbar.
+- `css/plaat.css`: Gestaltung. `css/seiten.css`: Unterseiten und „Nicht gefunden“.
+- `js/main.js`: startet alles. `js/stage/`: 3D-Bühne. `js/audio/`: Hausmusik, im Browser erzeugt, selbst komponiert. `js/widgets/`: Plattenkiste, Wandvorschau, Mischpult, Presswerk, Bestellzettel.
+- `events.js`: Termine, Archiv, Kalenderdatei, Menü.
+- `vendor/three-0.188.0/`: three.js (MIT-Lizenz), liegt bei uns, damit keine Daten an fremde Server gehen.
+- `server.go`: kleiner Webserver mit Schutz-Headern, Komprimierung und eigener 404-Seite.
+
+Es gibt keinen Build-Schritt. Eingaben in Bestellzettel, Mischpult und Presswerk bleiben im Browser; verschickt wird erst, wenn der Gast in WhatsApp oder im E-Mail-Programm selbst auf Senden tippt.
 
 ## Lokal ansehen
 
 ```bash
-python3 -m http.server 8080
+SITE_ROOT=. SITE_LIVE=1 PORT=8080 go run server.go
 ```
 
-Dann im Browser `http://localhost:8080` öffnen.
+Dann `http://localhost:8080` öffnen. Zum Prüfen gibt es Zusätze in der Adresse: `?abend` (Abendstimmung nach Sonnenuntergang), `?abend=0` (Tag), `?ohne3d` (Fotos statt 3D-Bühne).
 
-## Container
+## Prüfen
 
-Der Container baut einen kleinen Go-Webserver und liefert die statischen Dateien auf Port 8080 aus.
+```bash
+go test server.go server_test.go
+node tests/events.test.cjs
+```
+
+Die Sicherheitsregel (Content-Security-Policy) erlaubt nur eigene Dateien, keine `style`-Attribute und genau ein kleines Inline-Skript. Der Test meldet, wenn eine Seite dagegen verstößt.
+
+## Veröffentlichen
+
+Jeder Push auf `main` oder einen `feature/`-Branch baut ein Container-Image. Welche Version wo läuft, steht im Deployment-Repo. Ein Push allein ändert keine Website.
 
 ## Termine pflegen
 
@@ -20,25 +42,27 @@ Die Termine liegen in `data/events.json`. Für einen neuen Termin kann dort ein 
 
 ## Aktuelle Inhalte pflegen
 
-Der Bereich „Gerade bei De Plaat“ liegt in `data/current.json`. Dort können drei kurze Hinweise gepflegt werden, zum Beispiel neue Platten, Kuchen/Café-Bar oder Kunst/Kultur im Laden.
+Der Bereich „Gerade im Laden“ liegt in `data/current.json`. Dort können drei kurze Hinweise gepflegt werden, zum Beispiel neue Platten, Kuchen/Café-Bar oder Kunst/Kultur im Laden.
 
 ## Plattenempfehlungen pflegen
 
-Der Bereich „Persönlich empfohlen“ liegt in `data/recommendations.json`. Dort können Fundstücke, Hörtipps oder Vorbestellungen gepflegt werden. Das ist die einfache Vorstufe für einen späteren kleinen, kuratierten Shop.
+Bettys Tipps liegen in `data/recommendations.json`. Plattenkiste und Mischpult lesen dieselbe Liste.
+
+- `artist`, `title`, `text`: was der Gast liest. `title` darf leer sein.
+- `mix`: wann die Platte passt. `wind` 0 bis 12, `stunde` 8 bis 24, `runde` 1 bis 8 Personen.
+- `vinyl`: Farbe der Platte.
+- `cover`: gezeichnete Hülle, keine Originalcover (Urheberrecht). `form` ist `tasten`, `kreise`, `zacken`, `sterne` oder `frage`, dazu vier Farben.
+- `wish: true`: der letzte Eintrag „Deine Platte“, er führt zum Bestellzettel.
 
 ## Aquarelle und Fotografien pflegen
 
-Die Bereiche „Aquarelle“ und „Fotografien“ werden aus `data/artworks.json` und `data/photographs.json` befüllt. Neue Bilder gehören in den Ordner `assets`; danach können Titel, Beschreibung, Bildpfad, Alternativtext und Status in der jeweiligen JSON-Datei ergänzt werden.
+Die Wandvorschau „An die Wand damit“ wird aus `data/artworks.json` und `data/photographs.json` befüllt. Neue Bilder gehören in den Ordner `assets`; danach können Titel, Beschreibung, Bildpfad, Alternativtext und Status in der jeweiligen JSON-Datei ergänzt werden.
 
 ## Eigene Terminseiten
 
 Der Kaurna-Cronin-Termin hat eine eigene Seite unter `termine/kaurna-cronin-2026.html`. Für größere Veranstaltungen kann später eine weitere HTML-Seite in diesem Ordner angelegt und zusätzlich in `data/events.json` verlinkt werden.
 
-Der Wein-&-Vinyl-Abend hat eine eigene Seite unter `termine/wein-vinyl.html`. Dort steht die Idee „Aquarell als Eintrittskarte“ und eine kleine Speisen- und Getränkekarte als Entwurf. Preise, Datum und konkrete Weinauswahl können dort ergänzt werden, sobald sie feststehen.
-
-## Etappe 3 und 4
-
-Die Seite enthält jetzt Grundlagen für bessere Auffindbarkeit und Kundenbindung: strukturierte Daten für Google, eine eigene Terminseite, Teilen per WhatsApp, Instagram-Link, De Plaat Post per E-Mail und einfache Anfragewege für Platten, Reservierungen, Vorbestellungen, Gutscheine und Tickets.
+Der Wein-&-Vinyl-Abend hat eine eigene Seite unter `termine/wein-vinyl.html`. Sie ist ein Rückblick und zeigt die Idee „Druck als Eintrittskarte“ mit kleiner Karte.
 
 ## Google-Grundlage
 
