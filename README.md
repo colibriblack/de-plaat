@@ -75,7 +75,7 @@ Danach die Dateien `kuchen-*`, `likoer-*` und `eierbecher*` aus dem Ausgabeordne
 
 ## Eierlikör im Winter
 
-Von Dezember bis Februar steht neben dem Käsekuchen ein Eierbecher mit Eierlikör, zum Drübergießen oder Trinken. Außerhalb dieser Monate verschwinden Text, Knöpfe und Becher von selbst. Die Monate und die kurzen Sprüche stehen in `js/widgets/winter.js`, der Text in `index.html` (`data-winter`), Bewegung und Becher in `js/stage/eierbecher.js`.
+Von Dezember bis März steht neben dem Käsekuchen ein Eierbecher mit Eierlikör, zum Drübergießen oder Trinken. Außerhalb dieser Monate verschwinden Text, Knöpfe und Becher von selbst. Die Monate und die kurzen Sprüche stehen in `js/widgets/winter.js`, der Text in `index.html` (`data-winter`), Bewegung und Becher in `js/stage/eierbecher.js`.
 
 ## Aquarelle und Fotografien pflegen
 

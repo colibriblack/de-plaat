@@ -1,5 +1,5 @@
-// Im Winter kommt Oma Lottes Käsekuchen auf Wunsch mit Eierlikör. Winter heißt hier: Dezember bis Februar.
-const MONTHS = [12, 1, 2];
+// Im Winter kommt Oma Lottes Käsekuchen auf Wunsch mit Eierlikör. Winter heißt hier: Dezember bis März.
+const MONTHS = [12, 1, 2, 3];
 
 export function isWinter(date = new Date()) {
   const month = Number(new Intl.DateTimeFormat("en-US", { timeZone: "Europe/Berlin", month: "numeric" }).format(date));
