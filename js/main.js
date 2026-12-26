@@ -6,6 +6,7 @@ import { setupMeter, setupMixer } from "/js/widgets/mixer.js";
 import { setupPressing } from "/js/widgets/pressing.js";
 import { setupGuestbook, setupSlip } from "/js/widgets/slip.js";
 import { setupWall } from "/js/widgets/wall.js";
+import { isWinter, setupEggcup } from "/js/widgets/winter.js";
 
 const root = document.documentElement;
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -16,6 +17,7 @@ let evening = setupSun();
 if (parameters.has("abend")) {
   evening = parameters.get("abend") !== "0";
 }
+const winter = parameters.has("winter") ? parameters.get("winter") !== "0" : isWinter();
 root.classList.toggle("evening", evening && root.classList.contains("gl"));
 
 // Ein Teil der Seite darf ausfallen, ohne dass der Rest leidet
@@ -71,6 +73,7 @@ const slip = guard("Bestellzettel", setupSlip);
 guard("Gästebuch", setupGuestbook);
 guard("Wand", setupWall);
 guard("Presswerk", () => setupPressing(reducedMotion, ({ name, titel }) => slip?.open("gutschein", { empfaenger: name, widmung: titel })));
+const eggcup = guard("Eierlikör", () => setupEggcup(winter, (act) => stage?.eggcup(act)));
 guard("Pegel", () => setupMeter(() => band.meter()));
 
 const records = await fetch("/data/recommendations.json", { cache: "no-store" })
@@ -80,7 +83,7 @@ const records = await fetch("/data/recommendations.json", { cache: "no-store" })
 
 if (records.length) {
   guard("Plattenkiste", () => setupCrate(records, (index) => stage?.setRecord(index)));
-  guard("Mischpult", () => setupMixer(records, (sound) => band.setCustom(sound)));
+  guard("Mischpult", () => setupMixer(records, (sound) => band.setCustom(sound), winter));
 }
 
 /* ---------- Bühne ---------- */
@@ -111,9 +114,11 @@ if (canStage()) {
       sections: [...document.querySelectorAll("[data-scene]")],
       reducedMotion,
       evening,
+      winter,
       records,
       onTone: (tone) => head.setTone(tone),
-      onScratch: (move) => band.scratch(move)
+      onScratch: (move) => band.scratch(move),
+      onEggcup: (news) => eggcup?.(news)
     });
     stage.setPlaying(band.playing);
     root.classList.add("gl", "gl-ready");

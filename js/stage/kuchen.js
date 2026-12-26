@@ -96,5 +96,5 @@ export async function loadCake(renderer) {
   add(baked(cols * rows), cakeMap, "g", -1.7);
   group.position.copy(vector(4));
   group.scale.setScalar(head[7]);
-  return { group, opacity };
+  return { group, opacity, relief, count: cols * rows };
 }

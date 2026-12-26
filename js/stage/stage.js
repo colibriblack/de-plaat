@@ -2,6 +2,7 @@
 import * as THREE from "/vendor/three-0.188.0/three.module.js";
 import { drawLabel, loadWordmark, makeCanvas } from "/js/art.js";
 import { createDisc } from "/js/stage/disc.js";
+import { loadEggcup } from "/js/stage/eierbecher.js";
 import { loadCake } from "/js/stage/kuchen.js";
 import {
   PAINTING, canvasTexture, createBrush, createCrate, createCup, createPainting, createSteam, createTurntable, createWineGlass
@@ -90,7 +91,7 @@ function studio(renderer, evening) {
   return target.texture;
 }
 
-export async function createStage({ canvas, sections, reducedMotion, evening, records, onScratch = () => {}, onTone = () => {} }) {
+export async function createStage({ canvas, sections, reducedMotion, evening, winter = false, records, onScratch = () => {}, onTone = () => {}, onEggcup = () => {} }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance", alpha: false });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
@@ -130,6 +131,7 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
   cup.group.add(steam);
   // Der Kuchen kommt nach, sobald er geladen ist. Ohne ihn steht die Tasse eben allein da.
   let cake = null;
+  let eggcup = null;
   let cakeOrdered = false;
   function orderCake() {
     if (cakeOrdered) {
@@ -140,6 +142,15 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
       cake = loaded;
       cup.group.add(cake.group);
       renderer.compile(cake.group, camera, scene);
+      return winter ? loadEggcup(renderer, loaded, { reducedMotion, onChange: onEggcup }) : null;
+    }).then((loaded) => {
+      if (loaded) {
+        eggcup = loaded;
+        cup.group.add(eggcup.group);
+        renderer.compile(cup.group, camera, scene);
+        onEggcup("ready");
+        measure();   // die Knöpfe brauchen Platz unter der Bühne
+      }
     }).catch(() => {});
   }
   setTimeout(orderCake, 2500);
@@ -389,6 +400,7 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
     if (cake) {
       cake.opacity.value = Math.min(1, cake.opacity.value + dt * 3);
     }
+    eggcup?.update(dt, camera);
   }
 
   function spin(dt) {
@@ -566,6 +578,25 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
     }
   }, { passive: true });
 
+  // Den Eierbecher kann man auch direkt antippen
+  const overEggcup = (event) => {
+    if (!running || !eggcup || Math.abs(state.s - 2) > 0.4 || isControl(event)) {
+      return false;
+    }
+    aim(event);
+    return eggcup.hit(raycaster);
+  };
+  window.addEventListener("click", (event) => {
+    if (overEggcup(event)) {
+      onEggcup("tap");
+    }
+  });
+  window.addEventListener("pointermove", (event) => {
+    if (eggcup && event.pointerType !== "touch") {
+      document.documentElement.classList.toggle("is-over-eggcup", overEggcup(event));
+    }
+  }, { passive: true });
+
   const release = (event) => {
     if (grab && event.pointerId === grab.id) {
       grab = null;
@@ -611,6 +642,12 @@ export async function createStage({ canvas, sections, reducedMotion, evening, re
   return {
     state,
     measure,
+    eggcup(act) {
+      return Boolean(eggcup?.[act]());
+    },
+    get table() {
+      return { cake, eggcup };
+    },
     setPlaying(playing) {
       state.playing = playing;
     },

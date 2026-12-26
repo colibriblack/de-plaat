@@ -22,7 +22,7 @@ Es gibt keinen Build-Schritt. Eingaben in Bestellzettel, Mischpult und Presswerk
 SITE_ROOT=. SITE_LIVE=1 PORT=8080 go run server.go
 ```
 
-Dann `http://localhost:8080` öffnen. Zum Prüfen gibt es Zusätze in der Adresse: `?abend` (Abendstimmung nach Sonnenuntergang), `?abend=0` (Tag), `?ohne3d` (Fotos statt 3D-Bühne).
+Dann `http://localhost:8080` öffnen. Zum Prüfen gibt es Zusätze in der Adresse: `?abend` (Abendstimmung nach Sonnenuntergang), `?abend=0` (Tag), `?ohne3d` (Fotos statt 3D-Bühne), `?winter` und `?winter=0` (mit und ohne Eierlikör).
 
 ## Prüfen
 
@@ -69,7 +69,13 @@ Dann `http://localhost:8097` öffnen und in der Browser-Konsole eingeben:
 - `lupe(0.5, 0.4, 0.4)`: Ausschnitt groß
 - `ofen.backen()`: volle Qualität, dauert auf einem Mac mit M2 einige Minuten
 
-Danach die vier Dateien `kuchen-*` aus dem Ausgabeordner nach `assets/kuchen/` kopieren. Kamera und Lage des Tellers (`CAMERA` in `ofen.js`) müssen zur Station `kaffee` in `js/stage/stage.js` passen.
+Den Eierlikör rechnet `ofen.einschenken()`: die Schicht auf dem Kuchen (`likoer-*`) und den Eierbecher (`eierbecher*`), einzeln mit `ofen.einschenken({ parts: "becher" })`. Vorschau: `becher()` und `probe({ likoer: true })`.
+
+Danach die Dateien `kuchen-*`, `likoer-*` und `eierbecher*` aus dem Ausgabeordner nach `assets/kuchen/` kopieren. Kamera und Lage des Tellers (`CAMERA` in `ofen.js`) müssen zur Station `kaffee` in `js/stage/stage.js` passen.
+
+## Eierlikör im Winter
+
+Von Dezember bis Februar steht neben dem Käsekuchen ein Eierbecher mit Eierlikör, zum Drübergießen oder Trinken. Außerhalb dieser Monate verschwinden Text, Knöpfe und Becher von selbst. Die Monate und die kurzen Sprüche stehen in `js/widgets/winter.js`, der Text in `index.html` (`data-winter`), Bewegung und Becher in `js/stage/eierbecher.js`.
 
 ## Aquarelle und Fotografien pflegen
 

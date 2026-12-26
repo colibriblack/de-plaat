@@ -1,5 +1,6 @@
 #version 300 es
 // Oma Lottes Käsekuchen als Formel: Kuchen ohne Boden, Sahne, Erdbeeren, Teller.
+// Für den Winter dazu: Eierlikör auf dem Kuchen und ein Eierbecher im Muster des Tellers.
 // Ein kleiner Path-Tracer rechnet das Licht aus, auch das Durchscheinen im Quark.
 precision highp float;
 precision highp int;
@@ -8,6 +9,12 @@ uniform vec2 uSize;      // Bildgröße
 uniform int uFrame;
 uniform int uLayer;      // 0 = alles, 1 = Teller ohne Kuchen davor, 2 = Kuchen ohne Teller, 3/4 = Tiefe dazu, 5 = Schatten auf dem Tisch,
                          // 6/7 = Farbe und Richtung der Flächen (Hilfsbilder zum Entrauschen)
+                         // 8 = nur der Eierlikör auf dem Kuchen, 9 = Tiefe und Ankunftszeit dazu
+                         // 10 = Eierbecher abgewickelt, 11 = Likörspiegel im Becher, 12 = Schatten des Bechers von oben
+uniform bool uLikoer;    // steht Eierlikör in der Szene?
+uniform bool uBecher;    // true = nur der Eierbecher, er steht dann im Nullpunkt
+uniform sampler2D uCupShape;   // Querschnitt des Bechers als Abstandsfeld
+uniform sampler2D uCupPath;    // derselbe Querschnitt als Linie: r, y, Richtung
 uniform vec3 uEye;
 uniform vec3 uRight, uUp, uForward;
 uniform vec2 uSpan;      // halbe Bildbreite und -höhe bei Abstand 1
@@ -302,19 +309,140 @@ float crumbs(vec3 p) {
   return d;
 }
 
-const int PLATE = 1, CAKE = 2, SAHNE = 3, BEERE = 4, KRUEMEL = 5;
+/* ---------- Eierlikör auf dem Kuchen ---------- */
+
+const vec2 POUR = vec2(0.74, 0.04);   // hier trifft der Strahl auf, in Kuchenkoordinaten
+// Dicke eines zähen Films: innen gleichmäßig, am Rand rund. e = Abstand zum Rand, innen negativ
+float film(float e, float thick, float width) {
+  float x = clamp(-e / width, 0.0, 1.0);
+  return e > 0.0 ? -e * 0.6 : thick * sqrt(1.0 - (1.0 - x) * (1.0 - x));
+}
+const int RUNS = 7;
+const vec4 RUN[7] = vec4[7](   // Stelle an der Kante, Breite, Länge (1 = bis auf den Teller), Tropfen
+  vec4(0.38, 0.044, 0.30, 0.018), vec4(0.60, 0.082, 1.20, 0.0), vec4(0.76, 0.060, 0.70, 0.016), vec4(0.94, 0.150, 1.20, 0.0),
+  vec4(1.20, 0.052, 0.56, 0.026), vec4(1.36, 0.040, 0.24, 0.014), vec4(1.50, 0.066, 0.92, 0.024));
+float runs(float s, float y) {
+  // y = 0 an der oberen Kante, 1 am Teller
+  float w = s + 0.11 * (noise(vec3(y * 2.1, s * 1.2, 40.0)) - 0.5) + 0.03 * (noise(vec3(y * 6.0, s * 2.0, 43.0)) - 0.5);
+  float d = max(abs(s - 0.94) - 0.60, y * H0 - 0.05 - 0.17 * noise(vec3(s * 4.2, 1.0, 42.0)));
+  for (int i = 0; i < RUNS; i++) {
+    float down = clamp(y / RUN[i].z, 0.0, 1.0);
+    float wide = RUN[i].y * (0.86 + 0.28 * noise(vec3(y * 4.0, float(i) * 3.0, 46.0))) * (1.0 - 0.30 * smoothstep(0.0, 0.7, down)) + RUN[i].w * smoothstep(0.72, 0.96, down) + (RUN[i].z > 1.0 ? 0.05 * smoothstep(0.78, 1.0, y) : 0.0);
+    float c = length(vec2(w - RUN[i].x, max(0.0, y - RUN[i].z) * H0)) - wide;
+    d = smin(d, c, 0.11);
+  }
+  return d;
+}
+float puddle(float s, float away) {
+  vec2 v = vec2(s - 0.93, away - 0.10);
+  float a = atan(v.y, v.x);
+  float d = (length(v / vec2(0.86, 0.40)) - 1.0) * 0.40;
+  d += 0.075 * (noise(vec3(cos(a) * 1.6, sin(a) * 1.6, 44.0)) - 0.5) + 0.03 * (noise(vec3(s * 7.0, away * 7.0, 45.0)) - 0.5);
+  return d;
+}
+float likoerShape(vec3 p) {
+  vec3 q = toCake(p);
+  float far = length(q - vec3(0.95, 0.55, 0.25)) - 1.25;
+  if (far > 0.15) return far;
+  bool keep = plain;
+  plain = true;
+  float c = cakeShape(q, false);
+  plain = keep;
+  float away = dot(q.xz, vec2(-sin(HALF), cos(HALF)));
+  float s = dot(q.xz, vec2(cos(HALF), sin(HALF)));
+  float d = 1.0;
+  if (c < 0.12) {
+    // Ein Film auf der Oberfläche: oben ein Fleck, an der Schnittkante läuft er in Bahnen herunter
+    float top = crown(q.xz);
+    float y = (top - q.y) / (top - FLOOR);
+    float e = 1.0;
+    float edge = smoothstep(-0.20, -0.03, away);
+    if (edge < 1.0) {
+      vec2 o = q.xz - vec2(0.84, 0.0);
+      float blob = length(o * vec2(1.0, 0.9)) - 0.62 + 0.15 * (noise(vec3(q.xz * 3.1, 41.0)) - 0.5);
+      e = max(blob, y * H0 - 0.12);
+    }
+    if (edge > 0.0) e = mix(e, runs(s, max(y, 0.0)), edge);
+    float thick = 0.024 + 0.010 * noise(vec3(q.xz * 3.0, 47.0)) + 0.026 * edge * smoothstep(0.05, 0.8, y);
+    d = c - mix(film(e, thick, 0.065), 0.05, smoothstep(0.07, 0.12, c));
+  } else {
+    d = c - 0.05;
+  }
+  float flat1 = p.y - FLOOR;
+  float pool = flat1 > 0.12 ? flat1 - 0.05 : max(flat1 - film(puddle(s, away), 0.046, 0.10), -0.05 - flat1);
+  return smin(d, pool, 0.07) * 0.6;
+}
+// Wann kommt der Likör hier an? 0 = Auftreffpunkt, 1 = ganz zuletzt
+float arrival(vec3 p) {
+  vec3 q = toCake(p);
+  float away = dot(q.xz, vec2(-sin(HALF), cos(HALF)));
+  float s = dot(q.xz, vec2(cos(HALF), sin(HALF)));
+  float top = crown(q.xz);
+  float y = clamp((top - q.y) / (top - FLOOR), 0.0, 1.0);
+  float flat1 = 0.32 * length(q.xz - POUR) / 0.75;
+  float slow = 0.38 + 0.22 * noise(vec3(s * 5.0, 3.0, 49.0));
+  float pool = 0.10 + slow + 0.32 * length(vec2((s - 0.9) * 0.8, max(away, 0.0) * 1.4));
+  float down = flat1 + slow * y;
+  return clamp(mix(down, max(down, pool), smoothstep(0.86, 0.97, y)), 0.0, 1.0);
+}
+
+/* ---------- Eierbecher ---------- */
+
+const float CUP_LEVEL = 1.27;     // so voll wird eingeschenkt
+const vec4 CUP_FIELD = vec4(0.0, -0.1, 0.8, 1.7);   // Ausschnitt des Abstandsfelds: r, y, Breite, Höhe
+float cupShape(vec3 p) {
+  vec2 q = vec2(length(p.xz), p.y);
+  vec2 out1 = max(vec2(q.x - 0.74, max(q.y - 1.54, -0.06 - q.y)), 0.0);
+  float far = length(out1);
+  if (far > 0.0) return far + 0.08;
+  return textureLod(uCupShape, (q - CUP_FIELD.xy) / CUP_FIELD.zw, 0.0).r;
+}
+// Mitte der Becherwand
+float cupWall(float y) {
+  float t = clamp((1.2 - y) / 0.68, 0.0, 1.0);
+  return 0.553 * sqrt(1.0 - t * t);
+}
+float cupSurface(vec2 p) {
+  float r = length(p);
+  float y = CUP_LEVEL + 0.022 * smoothstep(0.45, 0.535, r) * smoothstep(0.45, 0.535, r);
+  return y + 0.012 * (noise(vec3(p * 4.0, 51.0)) - 0.5);
+}
+float cupLikoer(vec3 p, bool fine) {
+  float r = length(p.xz);
+  float d = max(max(p.y - cupSurface(p.xz), r - cupWall(p.y)), 0.5 - p.y);
+  if (fine) {
+    // ein paar Bläschen vom Einschenken, meist am Rand
+    float edge = smoothstep(0.25, 0.5, r);
+    vec3 g = vec3(p.x, 0.0, p.z) * 13.0;
+    float b = grains(g + vec3(3.0, 0.5, 7.0), 0.05 + 0.20 * edge, 0.05, 0.24) / 13.0;
+    d -= 0.004 * smoothstep(0.004, -0.004, b);
+  }
+  return d * 0.9;
+}
+
+const int PLATE = 1, CAKE = 2, SAHNE = 3, BEERE = 4, KRUEMEL = 5, LIKOER = 6, BECHER = 7;
 
 float part(int id, int sub, vec3 p, bool fine) {
   if (id == PLATE) return plateShape(p);
   if (id == CAKE) return cakeShape(toCake(p), fine);
   if (id == SAHNE) return sub == 0 ? creamShape(toCake(p) - CREAM, fine) : creamShape((p - CREAM2) / SMALL, fine) * SMALL;
   if (id == BEERE) return berryShape(toCake(p), sub);
+  if (id == LIKOER) return sub == 0 ? likoerShape(p) : cupLikoer(p, fine);
+  if (id == BECHER) return cupShape(p);
   return crumbs(p);
 }
 
 float map(vec3 p, bool fine, out int id, out int sub) {
   float d = 1e3;
   id = 0; sub = 0;
+  if (uBecher) {
+    d = cupShape(p); id = BECHER;
+    if (uLikoer) {
+      float l = cupLikoer(p, fine);
+      if (l < d) { d = l; id = LIKOER; sub = 1; }
+    }
+    return d;
+  }
   d = plateShape(p); id = PLATE;
   vec3 q = toCake(p);
   float room = max(length(q - vec3(1.5, 0.8, 0.2)) - 2.05, -0.02);
@@ -336,6 +464,10 @@ float map(vec3 p, bool fine, out int id, out int sub) {
   if (s2 < d) { d = s2; id = SAHNE; sub = 1; }
   float k = crumbs(p);
   if (k < d) { d = k; id = KRUEMEL; sub = 0; }
+  if (uLikoer) {
+    float l = likoerShape(p);
+    if (l < d) { d = l; id = LIKOER; sub = 0; }
+  }
   return d;
 }
 
@@ -475,40 +607,27 @@ float specks(vec2 p, float scale, float share, float small, float big, int id) {
   return v;
 }
 
-vec3 porcelain(vec3 p, out bool gold) {
-  gold = false;
-  float a = atan(p.z, p.x);
-  float r = length(p.xz) / lobes(a) / R;
-  vec3 c = lin(0xf3f1ec);
-  if (p.y < dish(r * R) - 0.004) return c;
-  vec3 cobalt = lin(0x4a68b4), sky = lin(0xd3def2), ochre = vec3(0.62, 0.40, 0.13);
-  // Schuppenband
-  float swag = abs(sin(a * 5.0));
-  float inner = 0.858 - 0.026 * swag;
-  float band = smoothstep(inner - 0.002, inner + 0.002, r) * smoothstep(0.975, 0.971, r);
-  if (band > 0.0) {
-    float n = 164.0;
-    float rows = (1.0 - r) / 0.0166;
-    vec3 scale = cobalt;
-    for (int k = 1; k >= 0; k--) {
-      float row = floor(rows) + float(k);
-      float u = a / (2.0 * PI) * n + 0.5 * mod(row, 2.0);
-      vec2 w = vec2(fract(u) - 0.5, (rows - row) * 0.62 + 0.0);
-      float q = length(w);
-      if (q < 0.62) {
-        float line = smoothstep(0.40, 0.50, q);
-        scale = mix(mix(lin(0x5f7cc4), lin(0x3d5cae), smoothstep(0.0, 0.4, q)), sky, line * 0.9);
-        scale = mix(scale, sky, 0.55 * smoothstep(0.13, 0.05, q));
-      }
+// Bausteine des Musters, gemeinsam für Teller und Eierbecher
+vec3 scaleBand(float turn, float rows, float cloud) {
+  // turn zählt die Schuppen rundherum, rows die Reihen
+  vec3 cobalt = lin(0x4a68b4), sky = lin(0xd3def2);
+  vec3 scale = cobalt;
+  for (int k = 1; k >= 0; k--) {
+    float row = floor(rows) + float(k);
+    float u = turn + 0.5 * mod(row, 2.0);
+    vec2 w = vec2(fract(u) - 0.5, (rows - row) * 0.62 + 0.0);
+    float q = length(w);
+    if (q < 0.62) {
+      float line = smoothstep(0.40, 0.50, q);
+      scale = mix(mix(lin(0x5f7cc4), lin(0x3d5cae), smoothstep(0.0, 0.4, q)), sky, line * 0.9);
+      scale = mix(scale, sky, 0.55 * smoothstep(0.13, 0.05, q));
     }
-    scale = mix(scale, sky, 0.22 * fbm(vec3(p.xz * 6.0, 2.0)));
-    c = mix(c, scale, band);
   }
-  // Goldlinie unter dem Band, kleine Ranken
-  float edge = abs(r - inner);
-  float g = smoothstep(0.0055, 0.0035, edge);
-  float phase = fract(a * 5.0 / PI + 0.5) - 0.5;
-  vec2 o = vec2(phase * 0.42, r - (inner - 0.045 + 0.02 * cos(phase * 6.28)));
+  return mix(scale, sky, 0.22 * cloud);
+}
+// Kleine Ranke, o = Lage zur Mitte des Bogens
+float tendril(vec2 o) {
+  float g = 0.0;
   vec2 m = vec2(abs(o.x), o.y);
   for (int k = 0; k < 3; k++) {
     vec2 ctr = vec2(0.035 + 0.048 * float(k), 0.006 * float(k) - 0.004);
@@ -517,24 +636,71 @@ vec3 porcelain(vec3 p, out bool gold) {
     float spiral = abs(length(v) - rad * (0.62 + 0.38 * cos(atan(v.y, v.x) * 0.5 + 0.7)));
     g = max(g, smoothstep(0.0032, 0.0016, spiral) * step(length(v), rad * 1.25));
   }
-  g = max(g, smoothstep(0.0034, 0.0018, abs(length(o * vec2(1.0, 0.8)) - 0.012)));
-  c = mix(c, ochre, g * 0.9);
-  if (r > 0.979) { gold = true; c = vec3(0.86, 0.60, 0.25); }
+  return max(g, smoothstep(0.0034, 0.0018, abs(length(o * vec2(1.0, 0.8)) - 0.012)));
+}
+vec3 flower(vec3 c, vec2 v, int k) {
+  float q = length(v), t = atan(v.y, v.x);
+  float petal = 0.055 * (0.62 + 0.38 * abs(cos(t * 2.5)));
+  vec3 tone = k % 3 == 0 ? lin(0x3558a8) : k % 3 == 1 ? lin(0xc9583a) : lin(0x4a69b5);
+  float leaf = length((v - vec2(0.085, 0.03)) * mat2(1.0, 0.5, -0.5, 1.0) * vec2(1.0, 2.6)) - 0.045;
+  leaf = min(leaf, length((v - vec2(-0.07, 0.055)) * mat2(1.0, -0.8, 0.8, 1.0) * vec2(1.0, 2.6)) - 0.045);
+  c = mix(c, lin(0x5b7a4a), smoothstep(0.006, -0.004, leaf) * 0.85);
+  c = mix(c, tone * (0.8 + 0.5 * smoothstep(0.0, 0.05, q)), smoothstep(petal + 0.004, petal - 0.004, q) * 0.9);
+  return mix(c, lin(0xd9a53a), smoothstep(0.016, 0.010, q));
+}
+const vec3 OCHRE = vec3(0.62, 0.40, 0.13), GOLD = vec3(0.86, 0.60, 0.25);
+
+vec3 porcelain(vec3 p, out bool gold) {
+  gold = false;
+  float a = atan(p.z, p.x);
+  float r = length(p.xz) / lobes(a) / R;
+  vec3 c = lin(0xf3f1ec);
+  if (p.y < dish(r * R) - 0.004) return c;
+  // Schuppenband
+  float swag = abs(sin(a * 5.0));
+  float inner = 0.858 - 0.026 * swag;
+  float band = smoothstep(inner - 0.002, inner + 0.002, r) * smoothstep(0.975, 0.971, r);
+  if (band > 0.0) c = mix(c, scaleBand(a / (2.0 * PI) * 164.0, (1.0 - r) / 0.0166, fbm(vec3(p.xz * 6.0, 2.0))), band);
+  // Goldlinie unter dem Band, kleine Ranken
+  float g = smoothstep(0.0055, 0.0035, abs(r - inner));
+  float phase = fract(a * 5.0 / PI + 0.5) - 0.5;
+  g = max(g, tendril(vec2(phase * 0.42, r - (inner - 0.045 + 0.02 * cos(phase * 6.28)))));
+  c = mix(c, OCHRE, g * 0.9);
+  if (r > 0.979) { gold = true; c = GOLD; }
   // Streublümchen
   for (int k = 0; k < 7; k++) {
     float fa = float(k) * 0.8976 + 0.35;
     float fr = (k & 1) == 0 ? 1.42 : 1.10;
     vec2 v = p.xz - fr * vec2(cos(fa), sin(fa));
     if (dot(v, v) > 0.05) continue;
-    v *= rot(fa * 2.3);
-    float q = length(v), t = atan(v.y, v.x);
-    float petal = 0.055 * (0.62 + 0.38 * abs(cos(t * 2.5)));
-    vec3 tone = k % 3 == 0 ? lin(0x3558a8) : k % 3 == 1 ? lin(0xc9583a) : lin(0x4a69b5);
-    float leaf = length((v - vec2(0.085, 0.03)) * mat2(1.0, 0.5, -0.5, 1.0) * vec2(1.0, 2.6)) - 0.045;
-    leaf = min(leaf, length((v - vec2(-0.07, 0.055)) * mat2(1.0, -0.8, 0.8, 1.0) * vec2(1.0, 2.6)) - 0.045);
-    c = mix(c, lin(0x5b7a4a), smoothstep(0.006, -0.004, leaf) * 0.85);
-    c = mix(c, tone * (0.8 + 0.5 * smoothstep(0.0, 0.05, q)), smoothstep(petal + 0.004, petal - 0.004, q) * 0.9);
-    c = mix(c, lin(0xd9a53a), smoothstep(0.016, 0.010, q));
+    c = flower(c, v * rot(fa * 2.3), k);
+  }
+  return c;
+}
+
+// Der Eierbecher: dasselbe Band unter dem Rand, darunter Blümchen, unten ein Goldstreifen
+vec3 cupPaint(vec3 p, vec3 n, out bool gold) {
+  gold = p.y > 1.408 || (p.y > 0.050 && p.y < 0.092 && length(p.xz) > 0.44);
+  if (gold) return GOLD;
+  vec3 c = lin(0xf3f1ec);
+  if (p.y < 0.03 || (p.y > 0.53 && dot(n.xz, p.xz) < 0.0)) return c;
+  float a = atan(p.z, p.x);
+  float ring = 0.572;
+  float swag = abs(sin(a * 4.0));
+  float low = 1.150 + 0.050 * swag;
+  float band = smoothstep(low - 0.004, low + 0.004, p.y) * smoothstep(1.404, 1.398, p.y);
+  if (band > 0.0) c = mix(c, scaleBand(a / (2.0 * PI) * 46.0, (1.440 - p.y) / 0.0365, fbm(p * 6.0 + 2.0)), band);
+  float g = smoothstep(0.011, 0.007, abs(p.y - low));
+  float phase = fract(a * 4.0 / PI + 0.5) - 0.5;
+  g = max(g, tendril(vec2(phase * ring * PI / 4.0, low - 0.075 - p.y - 0.035 * cos(phase * 6.28)) * 0.62));
+  g = max(g, smoothstep(0.009, 0.006, abs(p.y - 0.445)) * step(length(p.xz), 0.3));
+  c = mix(c, OCHRE, g * 0.9);
+  for (int k = 0; k < 5; k++) {
+    float fa = float(k) * 1.2566 + 1.05;
+    float turn = mod(a - fa + PI, 2.0 * PI) - PI;
+    vec2 v = vec2(-turn * length(p.xz), p.y - ((k & 1) == 0 ? 0.88 : 0.80)) / 1.15;
+    if (dot(v, v) > 0.05) continue;
+    c = flower(c, v * rot(float(k) * 1.7 + 0.4), k);
   }
   return c;
 }
@@ -555,6 +721,19 @@ Skin skinAt(int id, int sub, vec3 p, vec3 n) {
       s.color = mix(s.color, lin(0x7a4a26), dust * 0.85);
       s.gloss *= 1.0 - dust;
     }
+    return s;
+  }
+  if (id == BECHER) {
+    s.color = cupPaint(p, n, s.metal);
+    s.gloss = 0.045; s.rough = s.metal ? 0.16 : 0.035;
+    return s;
+  }
+  if (id == LIKOER) {
+    vec3 m = sub == 0 ? q : p;
+    s.color = mix(lin(0xfcde8c), lin(0xf8d06c), fbm(m * 2.6 + 60.0));
+    if (sub == 0) s.color = mix(lin(0xffe290), lin(0xffd56a), fbm(m * 2.6 + 60.0));   // dünner Film, durch das Streulicht wird er wieder satter
+    s.gloss = 0.048; s.rough = 0.10;
+    s.depth = 0.040; s.share = 0.42; s.inner = vec3(0.9998, 0.9984, 0.982);
     return s;
   }
   if (id == CAKE || id == KRUEMEL) {
@@ -659,25 +838,27 @@ vec3 ball() {
 }
 
 uniform bool uPlateOnly;
-vec4 trace(vec3 ro, vec3 rd, bool plateOnly, bool cakeOnly) {
+// plateOnly/cakeOnly/likoerOnly: nur diese Fläche zählt als Bild, der Rest leuchtet nur mit
+// inside: der Strahl startet schon auf einer Fläche, gesucht ist nur das Licht aus dieser Richtung
+vec4 trace(vec3 ro, vec3 rd, bool plateOnly, bool cakeOnly, bool likoerOnly, bool inside) {
   vec3 sum = vec3(0.0), thr = vec3(1.0);
-  bool lamps = true;
+  bool lamps = !inside;
   float alpha = 0.0;
   for (int bounce = 0; bounce < 5; bounce++) {
     float t; int sub;
     int id;
     if (bounce == 0 && plateOnly) { id = marchPlate(ro, rd, t) ? PLATE : 0; sub = 0; }
     else id = march(ro, rd, bounce == 0 ? 0.0005 : 0.002, bounce == 0 ? 220 : 56, t, sub);
-    if (bounce == 0) {
-      if (id <= 0 || (cakeOnly && id == PLATE)) return vec4(0.0);
+    if (bounce == 0 && !inside) {
+      if (id <= 0 || (cakeOnly && id == PLATE) || (likoerOnly && id != LIKOER)) return vec4(0.0);
       alpha = 1.0;
     }
     if (id == 0) { sum += thr * room(rd, lamps); break; }
     vec3 p = ro + rd * t;
     vec3 n = id == -1 ? vec3(0.0, 1.0, 0.0) : normalAt(id, sub, p);
     Skin s = skinAt(id, sub, p, n);
-    if (uLayer == 6) return vec4(s.color, 1.0);
-    if (uLayer == 7) return vec4(n, 1.0);
+    if (uLayer == 6 && !inside) return vec4(s.color, 1.0);
+    if (uLayer == 7 && !inside) return vec4(n, 1.0);
     float cosv = max(dot(n, -rd), 0.02);
     float f = s.gloss + (1.0 - s.gloss) * pow(1.0 - cosv, 5.0) * (1.0 - s.rough) * step(0.001, s.gloss);
     if (s.metal) f = 0.5;
@@ -726,6 +907,7 @@ vec4 trace(vec3 ro, vec3 rd, bool plateOnly, bool cakeOnly) {
         dir = ball();
       }
       plain = false;
+      if (id == LIKOER && sub == 0 && x.y < FLOOR + 0.004) out1 = false;   // unter der Pfütze liegt der Teller
       if (out1) {
         p = x;
         n = normalAt(id, sub, p);
@@ -757,12 +939,43 @@ vec4 trace(vec3 ro, vec3 rd, bool plateOnly, bool cakeOnly) {
   return vec4(min(sum, vec3(12.0)), alpha);
 }
 
+// Mattes Licht an einer Stelle der Oberfläche. Den Glanz rechnet später die Website, er wandert ja mit.
+vec4 glow(int id, int sub, vec3 p, vec3 n) {
+  Skin s = skinAt(id, sub, p, n);
+  if (uLayer == 6) return vec4(s.color, 1.0);
+  if (uLayer == 7) return vec4(n, 1.0);
+  vec3 light = min(direct(p, n), vec3(8.0));
+  light += trace(p + n * 0.003, hemi(n), false, false, false, true).rgb;
+  return vec4(s.color * light, 1.0);
+}
+uniform int uSheet;      // Hilfsbilder 6/7 für: 0 = Szene, 10 = Becher, 11 = Likörspiegel
+const float CUP_BACK = 4.468;   // Naht hinten, von der Kamera abgewandt
+const vec4 CUP_SHADOW = vec4(-0.9, -2.1, 3.0, 3.0);   // x, z, Breite, Tiefe
+
 void main() {
   seed = uvec4(uvec2(gl_FragCoord.xy), uint(uFrame), 71u);
   pcg4d(seed);
   vec2 j = rnd2() + rnd2() - 1.0;          // weicher Dreiecksfilter
-  if (uLayer == 3 || uLayer == 4) j = vec2(0.0);
+  if (uLayer == 3 || uLayer == 4 || uLayer == 9) j = vec2(0.0);
   vec2 uv = ((gl_FragCoord.xy + j * 0.75) / uSize) * 2.0 - 1.0;
+  vec2 sheet = uv * 0.5 + 0.5;
+  int what = uLayer == 6 || uLayer == 7 ? uSheet : uLayer;
+  if (what == 10) {
+    float a = CUP_BACK + sheet.x * 2.0 * PI;
+    float at = clamp(sheet.y, 0.0, 1.0) * float(textureSize(uCupPath, 0).x - 1);
+    vec4 q = mix(texelFetch(uCupPath, ivec2(int(at), 0), 0), texelFetch(uCupPath, ivec2(min(int(at) + 1, textureSize(uCupPath, 0).x - 1), 0), 0), fract(at));
+    vec3 n = normalize(vec3(q.z * cos(a), q.w, q.z * sin(a)));
+    outColor = glow(BECHER, 0, vec3(q.x * cos(a), q.y, q.x * sin(a)), n);
+    return;
+  }
+  if (what == 11) {
+    vec2 q = uv * 0.56;
+    float r = length(q);
+    if (r > 0.535) q *= 0.535 / r;
+    vec3 p = vec3(q.x, cupSurface(q), q.y);
+    outColor = glow(LIKOER, 1, p, normalAt(LIKOER, 1, p));
+    return;
+  }
   vec3 rd = normalize(uForward + uRight * uv.x * uSpan.x + uUp * uv.y * uSpan.y);
   vec3 ro = uEye;
 
@@ -773,10 +986,17 @@ void main() {
     outColor = vec4(t, 0.0, 0.0, 1.0);
     return;
   }
-  if (uLayer == 5) {
+  if (uLayer == 9) {
+    float t; int sub;
+    int id = march(ro, rd, 0.0006, 260, t, sub);
+    outColor = id == LIKOER ? vec4(t, arrival(ro + rd * t), 0.0, 1.0) : vec4(-1.0, 0.0, 0.0, 1.0);
+    return;
+  }
+  if (uLayer == 5 || uLayer == 12) {
     // Schatten auf dem Tisch: wie viel Licht fehlt?
     float t = -ro.y / rd.y;
     vec3 p = ro + rd * t;
+    if (uLayer == 12) p = vec3(CUP_SHADOW.x + sheet.x * CUP_SHADOW.z, 0.0, CUP_SHADOW.y + sheet.y * CUP_SHADOW.w);
     vec3 n = vec3(0.0, 1.0, 0.0);
     uvec4 keep = seed;
     vec3 lit = direct(p, n);
@@ -788,5 +1008,7 @@ void main() {
     outColor = vec4((lit + sky * open).g, (full + sky).g, 0.0, 1.0);
     return;
   }
-  outColor = trace(ro, rd, uLayer == 1 || (uLayer > 5 && uPlateOnly), uLayer == 2 || (uLayer > 5 && !uPlateOnly));
+  bool aux = uLayer == 6 || uLayer == 7;
+  bool likoerOnly = uLayer == 8 || (aux && uLikoer);
+  outColor = trace(ro, rd, uLayer == 1 || (aux && uPlateOnly), uLayer == 2 || (aux && !uPlateOnly && !likoerOnly), likoerOnly, false);
 }

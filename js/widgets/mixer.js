@@ -16,13 +16,16 @@ export function pickRecord(records, mix) {
   return records.filter((record) => record.mix).reduce((best, record) => (distance(record) < distance(best) ? record : best));
 }
 
-export function pickDrink({ wind, stunde, runde }) {
+export function pickDrink({ wind, stunde, runde }, winter = false) {
   if (stunde < 11) {
     return "Dazu ein Cappuccino. Kuchen gilt um die Zeit als Frühstück.";
   }
   if (stunde < 18) {
     if (wind >= 7) {
       return "Bei dem Wetter Ostfriesentee. Drei Tassen sind Ostfriesenrecht.";
+    }
+    if (winter && stunde >= 14 && runde <= 3) {
+      return "Dazu Oma Lottes Käsekuchen mit Eierlikör. Ist ja Winter.";
     }
     return runde > 3 ? "Dazu Kaffee für alle und Oma Lottes Käsekuchen." : "Dazu ein Cappuccino und ein Stück Käsekuchen.";
   }
@@ -50,7 +53,7 @@ export function mixToSound({ wind, stunde, runde }) {
   };
 }
 
-export function setupMixer(records, onChange) {
+export function setupMixer(records, onChange, winter = false) {
   const root = document.querySelector("[data-mixer]");
   const find = (name) => root.querySelector(`[data-mixer-${name}]`);
   const mix = {};
@@ -58,7 +61,7 @@ export function setupMixer(records, onChange) {
   const show = () => {
     const record = pickRecord(records, mix);
     const line = describeMix(mix);
-    const drink = pickDrink(mix);
+    const drink = pickDrink(mix, winter);
     find("line").textContent = line;
     find("title").textContent = nameOf(record);
     find("text").textContent = record.text;

@@ -364,6 +364,7 @@ main:focus { outline: none; }
 .scene-copy { position: relative; min-width: 0; }
 .gl .scene-pin { -webkit-user-select: none; user-select: none; }
 .gl .scene-copy p, .gl .scene-copy h2, .gl .scene-copy h3 { -webkit-user-select: text; user-select: text; }
+.is-over-eggcup { cursor: pointer; }
 .is-scratching, .is-scratching * { cursor: grabbing; -webkit-user-select: none; user-select: none; }
 
 .gl .scene-copy { width: min(44vw, 600px); }
@@ -391,7 +392,10 @@ main:focus { outline: none; }
   text-wrap: balance;
 }
 
+.scene-copy > [data-winter] { margin-top: 0.7em; }
 .scene-copy .actions { margin-top: 28px; }
+.eggcup-actions [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+html:not(.gl) .eggcup-actions { display: none; }
 
 .lead {
   margin-top: 34px;
@@ -1057,6 +1061,11 @@ time { color: var(--red-text); font-weight: 700; }
   .gl .wide-only { display: none; }
   .hint { margin-top: 12px; font-size: 1.05rem; }
   .gl .flip-copy { padding-bottom: 5svh; }
+  /* Im Winter braucht der Eierbecher den Platz */
+  .gl .is-winter .roomy { display: none; }
+  .is-winter .scene-copy > [data-winter] { margin-top: 0.35em; }
+  .is-winter .eggcup-actions { gap: 10px; margin-top: 12px; }
+  .eggcup-actions .button { min-height: 44px; padding: 8px 16px; }
 
   .sticker { top: calc(var(--head-h) + 6px); right: auto; bottom: auto; left: 14px; width: 104px; height: 104px; font-size: 0.55rem; }
   .sticker-top { font-size: 0.92rem; }
@@ -1143,6 +1152,8 @@ time { color: var(--red-text); font-weight: 700; }
   .sunline, .hero-copy > .hint { min-height: 1.5em; margin-top: 10px; font-size: 0.82rem; }
   .scene-copy > .statement { margin: 8px 0 6px; font-size: 1.35rem; }
   .scene-copy > p { font-size: 0.95rem; line-height: 1.45; }
+  .gl .is-winter .statement, .gl .is-winter .roomier { display: none; }
+  .is-winter .scene-copy > h2 + .statement + p { margin-top: 8px; }
   .crate { margin-top: 8px; padding-top: 8px; }
   .crate-card { min-height: 6em; }
   .crate-card p { font-size: 0.9rem; -webkit-line-clamp: 2; }
