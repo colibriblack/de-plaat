@@ -344,7 +344,8 @@ main:focus { outline: none; }
 .scene-flip .scene-pin { grid-template-columns: 1fr; }
 
 /* Mit 3D: jede Szene bleibt kurz stehen, dahinter läuft die Platte */
-.gl .scene { background: none; }
+/* Die Bühne reicht unter die Kopfleiste, ein Sprung aus dem Menü landet deshalb genau am Szenenanfang */
+.gl .scene { background: none; scroll-margin-top: calc(-1 * var(--head-h)); }
 .gl .scene-poster { display: none; }
 .gl .scene-hero { height: 125svh; }
 .gl .scene-vinyl { height: 210svh; }
