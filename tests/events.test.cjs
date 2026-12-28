@@ -1,5 +1,6 @@
 const assert = require("assert/strict");
 const {
+  createCalendarFile,
   getArchivedEvents,
   getUpcomingEvents,
   isPastEvent,
@@ -117,5 +118,22 @@ assert.match(
   collectText(renderArchiveEvent({ title: "Startdatum", startDate: "2026-08-01" })),
   /2026-08-01/
 );
+
+
+const calendar = createCalendarFile({
+  date: "2027-02-12",
+  dateLabel: "Freitag, 12. Februar 2027, ab 19.30 Uhr",
+  title: "Hörabend; leise, laut",
+  description: "Zeile eins\nZeile zwei"
+}, new Date("2026-12-25T10:00:00Z"));
+assert.match(calendar, /DTSTART:20270212T193000\r\nDTEND:20270212T223000/);
+assert.match(calendar, /DTSTAMP:20261225T100000Z/);
+assert.match(calendar, /SUMMARY:Hörabend\\; leise\\, laut bei De Plaat/);
+assert.match(calendar, /DESCRIPTION:Zeile eins\\nZeile zwei/);
+assert.match(
+  createCalendarFile({ date: "2027-12-31", title: "Ganzer Tag" }),
+  /DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101/
+);
+assert.equal(createCalendarFile({ title: "Ohne Datum" }), "");
 
 console.log("events archive tests passed");

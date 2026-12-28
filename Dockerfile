@@ -8,10 +8,13 @@ FROM gcr.io/distroless/static-debian12:nonroot
 
 WORKDIR /site
 COPY --from=build /out/de-plaat-server /de-plaat-server
-COPY index.html impressum.html haftung.html datenschutz.html styles.css events.js robots.txt sitemap.xml ./
+COPY index.html impressum.html haftung.html datenschutz.html 404.html events.js robots.txt sitemap.xml ./
 COPY assets/ ./assets/
 COPY data/ ./data/
 COPY termine/ ./termine/
+COPY css/ ./css/
+COPY js/ ./js/
+COPY vendor/ ./vendor/
 
 EXPOSE 8080
 USER nonroot:nonroot

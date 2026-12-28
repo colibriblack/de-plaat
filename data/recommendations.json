@@ -1,26 +1,44 @@
 {
   "items": [
     {
-      "label": "Fundstück",
-      "title": "Neu in der Kiste",
-      "text": "Besondere Platten aus dem Laden, die gerade Aufmerksamkeit verdient haben.",
-      "linkLabel": "Platte anfragen",
-      "linkHref": "https://wa.me/4949716999222?text=Moin%20De%20Plaat%2C%20ich%20interessiere%20mich%20f%C3%BCr%20ein%20Fundst%C3%BCck%3A",
-      "external": true
+      "artist": "Keith Jarrett",
+      "title": "The Köln Concert",
+      "text": "Ein Klavier, ein Abend in der Kölner Oper und Musik, die im Moment entsteht. Für Stunden, in denen du einfach nur zuhören willst.",
+      "mix": { "wind": 2, "stunde": 20, "runde": 1 },
+      "vinyl": "#1b1819",
+      "cover": { "form": "tasten", "grund": "#e7e4e0", "linie": "#ffffff", "akzent": "#d5232a", "schrift": "#1e1a1b" }
     },
     {
-      "label": "Hörtipp",
-      "title": "Für den nächsten Kaffee",
-      "text": "Musik, die bei De Plaat gut zu einer ruhigen halben Stunde passt.",
-      "linkLabel": "De Plaat Post abonnieren",
-      "linkHref": "#newsletter"
+      "artist": "De-Phazz",
+      "title": "",
+      "text": "Jazz, elektronische Klänge und lässige Grooves. Passt zu einem Kaffee, und die Einkaufsliste kann noch ein bisschen warten.",
+      "mix": { "wind": 5, "stunde": 15, "runde": 3 },
+      "vinyl": "#d5232a",
+      "cover": { "form": "kreise", "grund": "#d5232a", "linie": "#f3f2f0", "akzent": "#8e1219", "schrift": "#ffffff" }
     },
     {
-      "label": "Vorbestellung",
-      "title": "Gesucht oder gewünscht?",
-      "text": "Plattenwünsche können persönlich geprüft und nach Möglichkeit zurückgelegt werden.",
-      "linkLabel": "Per E-Mail vorbestellen",
-      "linkHref": "mailto:moin@deplaat.de?subject=Plattenwunsch%20bei%20De%20Plaat"
+      "artist": "Die Spitz",
+      "title": "Something to Consume",
+      "text": "Vier Musikerinnen aus Austin, Texas, zwischen Punk, Grunge und schwerem Rock. Darf ruhig etwas lauter sein.",
+      "mix": { "wind": 11, "stunde": 21, "runde": 6 },
+      "vinyl": "#e8e5e1",
+      "cover": { "form": "zacken", "grund": "#1e1a1b", "linie": "#e4e2df", "akzent": "#d5232a", "schrift": "#ffffff" }
+    },
+    {
+      "artist": "Shuteen Erdenebaatar",
+      "title": "Under the Same Stars",
+      "text": "Klavier, Kontra-Altklarinette und Kontrabass, mit Nils Kugelmann. Feine Klangbilder zwischen Jazz und Klassik, zum Durchatmen.",
+      "mix": { "wind": 3, "stunde": 23, "runde": 2 },
+      "vinyl": "#3d5f74",
+      "cover": { "form": "sterne", "grund": "#45434a", "linie": "#e4e2df", "akzent": "#d5232a", "schrift": "#ffffff" }
+    },
+    {
+      "artist": "Deine Platte",
+      "title": "gesucht oder gewünscht",
+      "text": "Nicht dabei? Sag Betty Titel, Künstler oder nur die Stimmung. Oft findet sich genau das, von dem du noch gar nicht wusstest, dass es dir fehlt.",
+      "wish": true,
+      "vinyl": "#d5232a",
+      "cover": { "form": "frage", "grund": "#ffffff", "linie": "#c9c5c1", "akzent": "#d5232a", "schrift": "#1e1a1b" }
     }
   ]
 }

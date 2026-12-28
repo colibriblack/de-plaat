@@ -2,7 +2,7 @@
 <html lang="de">
   <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
     <meta name="description" content="Record Store Day Black Friday am 27. November 2026 ab 12.00 Uhr im De Plaat in Esens. Ein Tag für Vinyl und Musik.">
     <link rel="canonical" href="https://www.deplaat.de/termine/record-store-day-black-friday-2026.html">
     <meta property="og:title" content="Record Store Day Black Friday | De Plaat Esens">
@@ -14,8 +14,9 @@
     <title>Record Store Day Black Friday | De Plaat Esens</title>
     <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48.png">
     <link rel="apple-touch-icon" href="/assets/apple-touch-icon.png">
-    <link rel="stylesheet" href="/styles.css?v=2026-12-08-1">
-    <script>document.documentElement.classList.add("js");</script>
+    <link rel="stylesheet" href="/css/plaat.css">
+    <link rel="stylesheet" href="/css/seiten.css">
+    <script>document.documentElement.className="js"+(innerHeight>479&&window.WebGL2RenderingContext&&!/[?&]ohne3d/.test(location.search)?" gl":"");</script>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -45,45 +46,41 @@
       }
     </script>
   </head>
-  <body>
+  <body class="subpage">
     <a class="skip-link" href="#termin">Zum Inhalt springen</a>
-    <header class="site-header">
-      <div class="header-inner">
-        <a class="brand" href="/" aria-label="De Plaat – zur Startseite">
-          <img class="brand-logo" src="/assets/de-plaat-logo-oval.jpg" alt="" width="52" height="52">
-          <img class="brand-wordmark" src="/assets/de-plaat-wordmark.png" alt="" width="112" height="31">
-        </a>
-        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
-          <span class="menu-toggle-bars" aria-hidden="true"></span>
-          <span class="menu-toggle-label">Menü</span>
-        </button>
-        <nav id="site-nav" class="site-nav" aria-label="Hauptnavigation">
-          <a href="/#laden">Laden</a>
-          <a href="/#termine" aria-current="page">Termine</a>
-          <a href="/#kunst">Kunst</a>
-          <a href="/#presse">Presse</a>
-          <a href="/#besuch">Besuch</a>
-          <a class="nav-cta" href="/#kontakt">Kontakt</a>
-        </nav>
-      </div>
+    <header class="head" data-solid data-tone="light">
+      <a class="head-brand" href="/" aria-label="De Plaat – zur Startseite">
+        <span class="wordmark" role="img" aria-label="De Plaat"></span>
+      </a>
+      <nav id="site-nav" class="head-nav" aria-label="Hauptnavigation">
+        <a href="/#vinyl"><span class="nav-track">A1</span>Vinyl</a>
+        <a href="/#kaffee"><span class="nav-track">A2</span>Kaffee</a>
+        <a href="/#wein"><span class="nav-track">B1</span>Wein</a>
+        <a href="/#kunst"><span class="nav-track">B2</span>Kunst</a>
+        <a href="/#termine">Termine</a>
+        <a class="nav-visit" href="/#besuch">Besuch</a>
+      </nav>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+        <span class="menu-toggle-label">Menü</span>
+      </button>
     </header>
 
     <main id="termin" class="event-page" tabindex="-1">
       <section class="event-archive-hero band">
         <div>
-          <p class="eyebrow">Rückblick: Freitag, 27. November 2026 · ab 12.00 Uhr</p>
+          <p class="track">Rückblick: Freitag, 27. November 2026 · ab 12.00 Uhr</p>
           <h1>Record Store Day Black Friday.</h1>
           <p class="lead">Am 27. November 2026 stand De Plaat ganz im Zeichen von Vinyl und Musik: Record Store Day Black Friday mit besonderen und limitierten Veröffentlichungen.</p>
           <div class="hero-actions">
-            <a class="button primary" href="/termine/archiv.html">Zum Terminarchiv</a>
-            <a class="button secondary" href="https://www.recordstoredaygermany.de/2026/10/06/black-friday-2026/" target="_blank" rel="noopener">Offizielle Veröffentlichungsliste<span class="sr-only"> (öffnet Record Store Day Germany in neuem Tab)</span></a>
+            <a class="button button-red" href="/termine/archiv.html">Zum Terminarchiv</a>
+            <a class="button button-line" href="https://www.recordstoredaygermany.de/2026/10/06/black-friday-2026/" target="_blank" rel="noopener">Offizielle Veröffentlichungsliste<span class="sr-only"> (öffnet Record Store Day Germany in neuem Tab)</span></a>
           </div>
         </div>
       </section>
 
       <section id="infos" class="event-details band">
         <div>
-          <p class="eyebrow">Im De Plaat</p>
+          <p class="track">Im De Plaat</p>
           <h2>Ein Freitag im Zeichen der Schallplatte.</h2>
           <p>Zum Record Store Day Black Friday erschienen besondere und limitierte Veröffentlichungen. Der Termin vom 27. November 2026 bleibt hier im Archiv erhalten.</p>
         </div>
@@ -110,31 +107,26 @@
       </section>
     </main>
 
-    <footer class="site-footer">
-      <div class="footer-brand">
-        <img src="/assets/de-plaat-wordmark.png" alt="De Plaat" width="140" height="39" loading="lazy" decoding="async">
-        <p>café · bar · atelier<br>Marktstraße 8 · 26427 Esens</p>
-      </div>
-      <div class="footer-col">
-        <h2>Kontakt</h2>
-        <p><a href="tel:+4949716999222">04971 6999222</a><br><a href="mailto:moin@deplaat.de">moin@deplaat.de</a><br><a href="https://www.instagram.com/de_plaat_/" target="_blank" rel="noopener">Instagram<span class="sr-only"> (öffnet in neuem Tab)</span></a></p>
-      </div>
-      <div class="footer-col">
-        <h2>Mehr</h2>
-        <p><a href="/termine/archiv.html">Terminarchiv</a><br><a href="https://wa.me/?text=De%20Plaat%20in%20Esens%3A%20Vinyl%2C%20Caf%C3%A9%2C%20Bar%20und%20Kultur.%20https%3A%2F%2Fwww.deplaat.de%2F" target="_blank" rel="noopener">Seite per WhatsApp teilen<span class="sr-only"> (öffnet in neuem Tab)</span></a></p>
-      </div>
-      <div class="footer-col">
-        <h2>Rechtliches</h2>
-        <p><a href="/impressum.html">Impressum</a><br><a href="/haftung.html">Haftung</a><br><a href="/datenschutz.html">Datenschutz</a></p>
-      </div>
-      <div class="footer-bottom">
+    <footer class="runout" data-tone="dark">
+      <div class="runout-grooves" aria-hidden="true"></div>
+      <div class="runout-inner">
+        <p class="dwell">Komm rum.</p>
+        <div class="runout-cols">
+          <div class="runout-brand"><span class="wordmark" role="img" aria-label="De Plaat"></span><p>café · bar · atelier<br>Marktstraße 8, 26427 Esens</p></div>
+          <div><h2>Kontakt</h2><p><a href="tel:+4949716999222">04971 6999222</a><br><a href="mailto:moin@deplaat.de">moin@deplaat.de</a><br><a href="https://www.instagram.com/de_plaat_/" target="_blank" rel="noopener">Instagram<span class="sr-only"> (öffnet in neuem Tab)</span></a></p></div>
+          <div><h2>Mehr</h2><p><a href="/termine/archiv.html">Terminarchiv</a><br><a href="https://wa.me/?text=De%20Plaat%20in%20Esens%3A%20Vinyl%2C%20Kaffee%2C%20Wein%20und%20Kunst.%20https%3A%2F%2Fwww.deplaat.de%2F" target="_blank" rel="noopener">Seite per WhatsApp teilen<span class="sr-only"> (öffnet in neuem Tab)</span></a></p></div>
+          <div><h2>Rechtliches</h2><p><a href="/impressum.html">Impressum</a><br><a href="/haftung.html">Haftung</a><br><a href="/datenschutz.html">Datenschutz</a></p></div>
+        </div>
+        <div class="footer-bottom">
         <p>Fotos: © Bettina Hähner und Christian Rothe. Alle Bilder, Aquarelle und Fotografien auf dieser Website sind urheberrechtlich geschützt. Nutzung, Vervielfältigung oder Weitergabe nur mit ausdrücklicher Zustimmung.</p>
         <a class="gh0st-attribution" href="https://gh0stservice.com/" target="_blank" rel="noopener noreferrer" aria-label="Powered by gh0stcloud, Website des Betreibers in neuem Tab öffnen">
           <img src="/assets/gh0stcloud.svg" alt="" width="45" height="18" loading="lazy" decoding="async">
           <span>Powered by gh0stcloud</span>
         </a>
       </div>
+      </div>
+      <p class="etching" aria-hidden="true">Musik an. Welt aus.</p>
     </footer>
-    <script src="/events.js?v=2026-12-08-1" defer></script>
+    <script src="/events.js" defer></script>
   </body>
 </html>
