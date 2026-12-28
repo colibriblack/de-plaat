@@ -134,6 +134,9 @@ assert.match(
   createCalendarFile({ date: "2027-12-31", title: "Ganzer Tag" }),
   /DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101/
 );
+const openEnd = createCalendarFile({ date: "2026-12-31", dateLabel: "ab 14.00 Uhr", title: "Silvester", openEnd: true });
+assert.match(openEnd, /DTSTART:20261231T140000\r\nSUMMARY:Silvester bei De Plaat/);
+assert.doesNotMatch(openEnd, /DTEND/);
 assert.equal(createCalendarFile({ title: "Ohne Datum" }), "");
 
 console.log("events archive tests passed");

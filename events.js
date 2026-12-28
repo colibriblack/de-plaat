@@ -406,6 +406,7 @@ function renderEvent(event) {
 
 // Termin als Kalenderdatei (.ics), im Browser erzeugt. Eine Uhrzeit wie
 // "ab 17.00 Uhr" wird aus der Datumszeile gelesen, sonst gilt der ganze Tag.
+// Ohne Angabe dauert ein Termin drei Stunden, mit openEnd bleibt das Ende offen.
 function createCalendarFile(event, now = new Date()) {
   const day = event.date || event.startDate;
 
@@ -425,7 +426,10 @@ function createCalendarFile(event, now = new Date()) {
   if (time) {
     const hour = Number(time[1]);
     const clock = (value) => String(value).padStart(2, "0") + time[2] + "00";
-    lines.push(`DTSTART:${start}T${clock(hour)}`, `DTEND:${start}T${hour < 21 ? clock(hour + 3) : "235900"}`);
+    lines.push(`DTSTART:${start}T${clock(hour)}`);
+    if (!event.openEnd) {
+      lines.push(`DTEND:${start}T${hour < 21 ? clock(hour + 3) : "235900"}`);
+    }
   } else {
     lines.push(`DTSTART;VALUE=DATE:${start}`, `DTEND;VALUE=DATE:${compact(nextDay(event.endDate || day))}`);
   }

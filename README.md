@@ -39,7 +39,7 @@ Jeder Push auf `main` oder einen `feature/`-Branch baut ein Container-Image. Wel
 
 ## Termine pflegen
 
-Die Termine liegen in `data/events.json`. Für einen neuen Termin kann dort ein weiterer Eintrag ergänzt werden. Die Startseite zeigt automatisch nur aktuelle und kommende Termine. Vergangene Termine erscheinen im Archiv unter `/termine/archiv.html`, sobald ihr `endDate` vor dem heutigen Datum liegt. Wenn kein `endDate` gesetzt ist, wird `date` verwendet. Einträge ohne Datum bleiben auf der Startseite sichtbar, zum Beispiel regelmäßige oder noch nicht terminierte Formate.
+Die Termine liegen in `data/events.json`. Für einen neuen Termin kann dort ein weiterer Eintrag ergänzt werden. Die Startseite zeigt automatisch nur aktuelle und kommende Termine. Vergangene Termine erscheinen im Archiv unter `/termine/archiv.html`, sobald ihr `endDate` vor dem heutigen Datum liegt. Wenn kein `endDate` gesetzt ist, wird `date` verwendet. Einträge ohne Datum bleiben auf der Startseite sichtbar, zum Beispiel regelmäßige oder noch nicht terminierte Formate. Der Knopf „In den Kalender“ rechnet mit drei Stunden; `"openEnd": true` lässt das Ende offen.
 
 ## Aktuelle Inhalte pflegen
 
